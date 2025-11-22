@@ -1,17 +1,23 @@
 import { ref, computed, type Ref } from 'vue'
-import type { User, UserRole, SortConfig, Column  } from '../types/user'
+import type { User, UserRole, SortConfig, Column, UserFilters  } from '../types/user'
 
 
 export function useUserFilters(users: Ref<User[]>) {
 
-  const searchQuery = ref('')
-
-  const filterRole = ref<UserRole | ''>('')
+  const filters = ref<UserFilters>({
+    searchQuery: '',
+    role: '',
+    status: '', 
+    dateFrom: '',
+    dateTo: ''
+  })
 
   const sortConfig = ref<SortConfig>({
     column: 'id',
     direction: 'asc'
   })
+
+
 // Сортировка
  const sortedUsers = computed(() => {
     const usersToSort = [...filteredUsers.value]
@@ -57,25 +63,39 @@ export function useUserFilters(users: Ref<User[]>) {
 
 
 
-// Фильтрация по роли
+// Фильтрация по роли по статусу  по дате регистрации
 
   const filteredUsers = computed(() => {
     let result = [...searchedUsers.value]
-    if (filterRole.value) {
-      result = result.filter(user => user.role === filterRole.value)
+    if (filters.value.role) {
+      result = result.filter(user => user.role ===filters.value.role)
+    }
+    if (filters.value.status) {
+      result = result.filter(user => user.status === filters.value.status)
     }
 
+    if (filters.value.dateFrom) {
+      const fromDate = new Date(filters.value.dateFrom)
+      result = result.filter(user => new Date(user.registrationDate) >= fromDate)
+    }
+    if (filters.value.dateTo) {
+      const toDate = new Date(filters.value.dateTo)
+      toDate.setHours(23, 59, 59, 999) // Конец дня
+      result = result.filter(user => new Date(user.registrationDate) <= toDate)
+    }
+
+   
     return result
   })
 
 
 // Поиск
   const searchedUsers = computed(() => {
-    if (!searchQuery.value.trim()) {
+    if (!filters.value.searchQuery.trim()) {
       return users.value
     }
 
-    const query = searchQuery.value.toLowerCase().trim()
+    const query = filters.value.searchQuery.toLowerCase().trim()
     return users.value.filter(user => 
       user.name.toLowerCase().includes(query) ||
       user.email.toLowerCase().includes(query) || 
@@ -84,26 +104,33 @@ export function useUserFilters(users: Ref<User[]>) {
   })
 
   const clearSearch = () => {
-    searchQuery.value = ''
+    filters.value.searchQuery = ''
   }
-
+ const clearDateFilter = () => {
+    filters.value.dateFrom = ''
+    filters.value.dateTo = ''
+  }
   const clearFilters = () => {
-    searchQuery.value = ''
-    filterRole.value = ''
+     filters.value = {
+      searchQuery: '',
+      role: '',
+      status: '',
+      dateFrom: '', 
+      dateTo: ''
+    }
   }
 
   return {
-    searchQuery,
-    searchedUsers,
-    clearSearch,
+   filters,
+   filteredUsers,
+    
+   clearSearch,
+   clearFilters,
+   clearDateFilter, 
 
-    filteredUsers,
-    clearFilters,
-    filterRole,
-
-    setSort,
-    sortedUsers,
-    sortConfig
+   setSort,
+   sortedUsers,
+   sortConfig
 
 
 

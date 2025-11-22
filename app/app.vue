@@ -2,7 +2,7 @@
   <div>
     <div>Колличесство пользователей: {{sortedUsers.length}} </div>
     <input 
-        v-model="searchQuery"
+        v-model="filters.searchQuery"
         placeholder="Введите имя, email..."
       />
     <button 
@@ -14,7 +14,7 @@
           Сбросить все
     </button>
        <div>
-        <select v-model="filterRole">
+        <select v-model="filters.role">
           <option value="">Все роли</option>
           <option value="admin">Администратор</option>
           <option value="user">Пользователь</option>
@@ -22,6 +22,26 @@
         </select>
       </div>
     <hr>
+      <div>
+        <label>Статус:</label>
+        <button @click="filters.status = ''">Все</button>
+        <button @click="filters.status = 'active'">Активные</button>
+        <button @click="filters.status = 'inactive'">Неактивные</button>
+      </div>
+    <hr>
+    <div>
+        <label>Дата регистрации:</label>
+        <div>
+          <input v-model="filters.dateFrom" type="date" />
+          <span>-</span>
+          <input v-model="filters.dateTo" type="date" />
+          <button @click="clearDateFilter">Очистить даты</button>
+        </div>
+      </div>
+
+    <hr>
+
+
         <div>
       <span>Сортировка: </span>
       <button @click="setSort('id')">
@@ -68,15 +88,16 @@ import { useUsers } from '../composables/useUsers'
 import { useUserFilters } from '../composables/useUserFilters'
 
 const { users, isLoading, error, loadUsers } = useUsers()
-const {searchQuery, 
-filterRole, 
-filteredUsers, 
-clearFilters ,
-searchedUsers, 
-clearSearch,
-sortConfig,
-setSort,
-sortedUsers} = useUserFilters(users)
+const {filters,
+   filteredUsers,
+    
+   clearSearch,
+   clearFilters,
+  clearDateFilter,
+
+   setSort,
+   sortedUsers,
+   sortConfig} = useUserFilters(users)
 
 loadUsers()
 </script>

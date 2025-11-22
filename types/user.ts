@@ -21,3 +21,13 @@ export interface SortConfig {
   direction: 'asc' | 'desc'    
 }
 
+export type Column = 'id' | 'name' | 'email' | 'registrationDate'  | 'lastActivity'
+
+
+export interface UserFilters {
+  searchQuery: string
+  role: UserRole | ''
+  status: UserStatus | ''
+  dateFrom: string
+  dateTo: string
+}
