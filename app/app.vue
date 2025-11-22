@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div>Колличесство пользователей: {{filteredUsers.length}} </div>
+    <div>Колличесство пользователей: {{sortedUsers.length}} </div>
     <input 
         v-model="searchQuery"
         placeholder="Введите имя, email..."
@@ -22,15 +22,32 @@
         </select>
       </div>
     <hr>
+        <div>
+      <span>Сортировка: </span>
+      <button @click="setSort('id')">
+         ID {{ sortConfig.column === 'id' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '' }}
+      </button>
+      <button @click="setSort('name')">
+        Имя {{ sortConfig.column === 'name' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '' }}
+      </button>
+      <button @click="setSort('email')">
+        Email {{ sortConfig.column === 'email' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '' }}
+      </button>
+      <button @click="setSort('registrationDate')">
+        Дата регистрации {{ sortConfig.column === 'registrationDate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '' }}
+      </button>
+    </div>
+
+    <hr>
     <div v-if="isLoading">
       <p>Загрузка пользователей</p>
     </div>
       <div v-else-if="error">
       <p>Ошибка: {{ error }}</p>
     </div>
-    <div v-else-if="filteredUsers.length > 0">
+    <div v-else-if="sortedUsers.length > 0">
    
-      <div v-for="user in filteredUsers" :key="user.id">
+      <div v-for="user in sortedUsers" :key="user.id">
         Name: {{ user.name }}
         Email: {{ user.email }}
         Роль: {{ user.role }}  
@@ -51,7 +68,15 @@ import { useUsers } from '../composables/useUsers'
 import { useUserFilters } from '../composables/useUserFilters'
 
 const { users, isLoading, error, loadUsers } = useUsers()
-const {searchQuery, filterRole, filteredUsers, clearFilters  ,searchedUsers, clearSearch} = useUserFilters(users)
+const {searchQuery, 
+filterRole, 
+filteredUsers, 
+clearFilters ,
+searchedUsers, 
+clearSearch,
+sortConfig,
+setSort,
+sortedUsers} = useUserFilters(users)
 
 loadUsers()
 </script>
