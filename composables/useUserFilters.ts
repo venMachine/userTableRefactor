@@ -1,10 +1,22 @@
 import { ref, computed, type Ref } from 'vue'
-import type { User } from '../types/user'
+import type { User, UserRole } from '../types/user'
 
 
 export function useUserFilters(users: Ref<User[]>) {
 
   const searchQuery = ref('')
+  const filterRole = ref<UserRole | ''>('')
+
+// Фильтрация по роли
+
+  const filteredUsers = computed(() => {
+    let result = [...searchedUsers.value]
+    if (filterRole.value) {
+      result = result.filter(user => user.role === filterRole.value)
+    }
+
+    return result
+  })
 
 
 // Поиск
@@ -25,9 +37,19 @@ export function useUserFilters(users: Ref<User[]>) {
     searchQuery.value = ''
   }
 
+  const clearFilters = () => {
+    searchQuery.value = ''
+    filterRole.value = ''
+  }
+
   return {
     searchQuery,
     searchedUsers,
-    clearSearch
+    clearSearch,
+    filteredUsers,
+    clearFilters,
+    filterRole
+
+
   }
 }
