@@ -46,11 +46,11 @@ export function usePagination(items: Ref<any>, torefPageSize: number = 25) {
     currentPage.value = totalPages.value
   }
  
-  // Сбрасываем 
+
   watch( items.value.length, () => {
     currentPage.value = 1
   })
-  
+
   const updatePageSize = (newSize:number) => {
     pageSize.value = newSize
     currentPage.value = 1

@@ -6,6 +6,7 @@ export function useUsers() {
   const users: Ref<User[]> = ref([])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+   const isSaving = ref<boolean>(false)
 
   function generateMockUsers(count: number): User[] {
   const roles: UserRole[] = ['admin', 'user', 'moderator']
@@ -45,7 +46,7 @@ export function useUsers() {
 
 
 
-  // Загрузка данных
+
 
 async function loadUsers(): Promise<void> {
   isLoading.value = true
@@ -62,12 +63,74 @@ async function loadUsers(): Promise<void> {
   }
 }
 
+function addUser(userData: { name: string; email: string; role: UserRole; sendWelcomeEmail?: boolean }): void {
+    const newId = users.value.length > 0 ? Math.max(...users.value.map(u => u.id)) + 1 : 1
+    
+    const newUser: User = {
+      id: newId,
+      name: userData.name,
+      email: userData.email,
+      role: userData.role,
+      status: 'active',
+      registrationDate: new Date().toISOString(),
+      lastActivity: new Date().toISOString(),
+      avatar: null,
+      loginCount: 0,
+      postsCount: 0,
+      commentsCount: 0
+    }
 
+    users.value.unshift(newUser)
+
+
+    if (userData.sendWelcomeEmail) {
+      console.log('📧 Отправляем приветственное письмо на:', userData.email)
+    }
+  }
+
+
+function updateUser(userId: number, updates: Partial<User>): void {
+  users.value = users.value.map(user => 
+    user.id === userId ? { ...user, ...updates } : user
+  )
+}
+ 
+  function deleteUser(userId: number): void {
+    users.value = users.value.filter(u => u.id !== userId)
+  }
+
+ 
+  function deleteUsers(userIds: number[]): void {
+    users.value = users.value.filter(u => !userIds.includes(u.id))
+  }
+
+
+  function toggleUserStatus(userId: number): void {
+    const user = users.value.find(u => u.id === userId)
+    if (user) {
+      user.status = user.status === 'active' ? 'inactive' : 'active'
+    }
+  }
+
+
+  function validateEmail(email: string): boolean {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return re.test(email)
+  }
 
   return {
     users,
     isLoading, 
     error,
-    loadUsers
+    loadUsers,
+    isSaving,
+    addUser,
+    
+    updateUser,
+    deleteUser,
+    deleteUsers,
+    toggleUserStatus,
+    validateEmail
+
   }
 }
