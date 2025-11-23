@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div>Колличесство пользователей: {{sortedUsers.length}} </div>
+    <div>Количество пользователей: {{ sortedUsers.length }}</div>
     <input 
         v-model="filters.searchQuery"
         placeholder="Введите имя, email..."
@@ -41,8 +41,7 @@
 
     <hr>
 
-
-        <div>
+    <div>
       <span>Сортировка: </span>
       <button @click="setSort('id')">
          ID {{ sortConfig.column === 'id' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '' }}
@@ -62,42 +61,97 @@
     <div v-if="isLoading">
       <p>Загрузка пользователей</p>
     </div>
+
       <div v-else-if="error">
       <p>Ошибка: {{ error }}</p>
     </div>
-    <div v-else-if="sortedUsers.length > 0">
-   
-      <div v-for="user in sortedUsers" :key="user.id">
+
+    <div v-else-if="paginatedItems.length > 0">
+      <div v-for="user in paginatedItems" :key="user.id">
         Name: {{ user.name }}
         Email: {{ user.email }}
         Роль: {{ user.role }}  
         Статус: {{ user.status }}
        </div>   
-
     </div> 
+
     <div v-else>
         <p>😔 Нет данных для отображения</p>
         <button @click="clearFilters">Сбросить фильтры</button>
     </div> 
-   
+  
+
+    <div>Страница: {{ currentPage }} из {{ totalPages }}</div>
+
+
+    <div>
+        <button @click="goToFirstPage" :disabled="currentPage === 1">⏮️</button>
+        <button @click="prevPage" :disabled="currentPage === 1">◀️</button>
+        
+        <span> Страница {{ currentPage }} из {{ totalPages }} </span>
+        
+        <button @click="nextPage" :disabled="currentPage === totalPages">▶️</button>
+        <button @click="goToLastPage" :disabled="currentPage === totalPages">⏭️</button>
+    </div>
+      
+
+
+
+    <div>
+        <label>На странице:</label>
+        <select v-model="pageSizeValue" @change="handlePageSizeChange">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useUsers } from '../composables/useUsers'
 import { useUserFilters } from '../composables/useUserFilters'
 
+import { usePagination } from '../composables/usePagination'
+
 const { users, isLoading, error, loadUsers } = useUsers()
-const {filters,
-   filteredUsers,
-    
-   clearSearch,
-   clearFilters,
+
+const {
+  filters,
+  clearSearch,
+  clearFilters,
   clearDateFilter,
+  setSort,
+  sortedUsers,
+  sortConfig
+} = useUserFilters(users)
 
-   setSort,
-   sortedUsers,
-   sortConfig} = useUserFilters(users)
+const { 
+  currentPage,
+  pageSize,
+  totalPages,
+  paginatedItems,
 
+  paginationInfo,
+  nextPage,
+  prevPage,
+  goToPage,
+  goToLastPage,
+  goToFirstPage,
+  updatePageSize 
+} = usePagination(sortedUsers, 25)
+
+
+const pageSizeValue = ref(pageSize.value)
+
+
+const handlePageSizeChange = (event: Event) => {
+  const target = event.target as HTMLSelectElement
+  const newSize = +target.value as number
+  updatePageSize(newSize)
+  pageSizeValue.value = newSize 
+}
 loadUsers()
 </script>
