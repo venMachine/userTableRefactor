@@ -32,7 +32,7 @@
       <button 
         @click="exportToCSV"
         class="btn btn-secondary"
-        :disabled="isLoading || (selectedUsers.length === 0 && !showAllUsers)"
+        :disabled="!canExport"
       >
         📥 Экспорт
       </button>
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import type { UserRole } from '../../types/user'
-import { ref, watch } from 'vue'
+import { ref, watch, defineProps } from 'vue'
 
 interface Props {
   title?: string
@@ -77,6 +77,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 const searchQuery = ref('')
+
 const filterRole = ref<UserRole | ''>('')
 
 const handleSearch = () => {
@@ -86,6 +87,9 @@ const handleSearch = () => {
 watch(filterRole, (newRole) => {
   emit('update:filterRole', newRole)
 })
+
+
+
 
 watch(searchQuery, (newQuery) => {
   emit('update:searchQuery', newQuery)
@@ -102,6 +106,15 @@ const exportToCSV = () => {
 const deleteSelectedUsers = () => {
   emit('delete-selected')
 }
+
+
+
+const canExport = computed(() => {
+  return !props.isLoading && (props.selectedUsers.length > 0 || props.showAllUsers)
+})
+
+
+
 </script>
 
 <style scoped>

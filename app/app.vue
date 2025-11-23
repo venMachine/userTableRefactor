@@ -1,89 +1,131 @@
 <template>
   <div class="user-table-container">
-    <UserTableHeader
-      :total-count="sortedUsers.length"
-      :is-loading="isLoading"
-      :selected-users="selectedUsers"
-      :show-all-users="showAllUsers"
-      @update:searchQuery="filters.searchQuery = $event"
-      @update:filterRole="filters.role = $event"
-      @open-add-modal="showAddUserModal = true"
-      @export-csv="handleExportCSV"
-      @delete-selected="handleDeleteSelected"
-    />
-    
+  <UserTableHeader
+    :total-count="sortedUsers.length"
+    :is-loading="isLoading"
+    :selected-users="selection.selectedUsers"
+    :show-all-users="selection.showAllUsers"
+    @update:searchQuery="filters.searchQuery = $event"
+    @update:filterRole="filters.role = $event"
+    @open-add-modal="showAddUserModal = true"
+    @export-csv="handleExportCSV"
+    @delete-selected="handleDeleteSelected"
+  /> 
+
+
+
     <UserTableFilters
       :status-filter="filters.status"
       :date-from="filters.dateFrom"
       :date-to="filters.dateTo"
       @update:statusFilter="filters.status = $event"
-      @update:dateFrom="filters.dateFrom = $event"
+       @update:dateFrom="filters.dateFrom = $event"
       @update:dateTo="filters.dateTo = $event"
       @clear-date-filter="clearDateFilter"
     />
 
-    <!-- Состояния загрузки -->
     <div v-if="isLoading" class="loading-overlay">
       <div class="spinner"></div>
       <p>Загрузка данных...</p>
     </div>
 
-    <!-- Ошибка -->
     <div v-else-if="error" class="error-message">
       <span>❌ {{ error }}</span>
       <button @click="retryLoad" class="btn-retry">Повторить</button>
     </div>
 
-    <!-- Таблица -->
+
+
     <UserTableBody
       v-else
       :users="paginatedItems"
-      :selected-users="selectedUsers"
+      :selected-users="selection.selectedUsers"
       :sort-config="sortConfig"
-      @update:selected-users="selectedUsers = $event"
+       @update:selected-users="selection.selectedUsers = $event"
       @sort="setSort"
-      @view-user="handleViewUser"
+      @toggle-select-user="selection.toggleSelectUser"
+      @toggle-select-all="selection.toggleSelectAll(paginatedItems)"
+       @view-user="handleViewUser"
       @delete-user="handleDeleteUser"
       @toggle-user-status="handleToggleUserStatus"
       @update-user="handleUpdateUser"
     />
-    
-    <!-- Пагинация -->
+
+
+
+
     <UserTablePagination
       v-if="!isLoading && !error"
       :current-page="currentPage"
-      :page-size="pageSize"
+       :page-size="pageSize"
       :total-items="sortedUsers.length"
       :total-pages="totalPages"
       @update:current-page="goToPage"
-      @update:page-size="updatePageSize"
-      @go-to-page="goToPage"
+       @update:page-size="updatePageSize"
+       @go-to-page="goToPage"
       @go-to-first-page="goToFirstPage"
       @go-to-last-page="goToLastPage"
-      @go-to-prev-page="prevPage"
+       @go-to-prev-page="prevPage"
       @go-to-next-page="nextPage"
     />
-  </div>
-</template>
 
+   <UserAddModal
+      :visible="showAddUserModal"
+      @close="showAddUserModal = false"
+      @add-user="handleAddUser"
+    />
+  </div>
+  <UserAddModal
+      :visible="showAddUserModal"
+      @close="showAddUserModal = false"
+      @add-user="handleAddUser"
+    />
+    
+    
+    <UserDetailsModal
+      :visible="!!selectedUserDetails"
+      :user="selectedUserDetails"
+      @close="selectedUserDetails = null"
+    />
+
+  
+
+
+</template>
 <script setup lang="ts">
-import type { User } from '../types/user'
-import { ref } from 'vue'
+
+
+
+
+import type { User,UserRole } from '../types/user'
+import { ref,reactive } from 'vue'
 import { useUsers } from '../composables/useUsers'
 import { useUserFilters } from '../composables/useUserFilters'
 import { usePagination } from '../composables/usePagination'
+import { useUserSelection } from '../composables/useUserSelection'
 import UserTableHeader from '../components/users/UserTableHeader.vue'
 import UserTableBody from '../components/users/UserTableBody.vue'
 import UserTableFilters from '../components/users/UserTableFilters.vue'
 import UserTablePagination from '../components/users/UserTablePagination.vue'
+import UserAddModal from '../components/users/UserAddModal.vue'
+import UserDetailsModal from '../components/users/UserDetailsModal.vue'
+import { useExport } from '../composables/useExport'
 
-// Composables
-const { users, isLoading, error, loadUsers, addUser, updateUser, deleteUser, toggleUserStatus } = useUsers()
+const exportManager = useExport()
+
+const { users, 
+isLoading,
+ error,
+  loadUsers,
+   addUser,
+   updateUser,
+ deleteUser,
+ toggleUserStatus } = useUsers()
 
 const {
-  filters,
+   filters,
   clearDateFilter,
-  setSort,
+   setSort,
   sortedUsers,
   sortConfig
 } = useUserFilters(users)
@@ -92,30 +134,45 @@ const {
   currentPage,
   pageSize,
   totalPages,
-  paginatedItems,
+    paginatedItems,
   nextPage,
   prevPage,
-  goToPage,
-  goToLastPage,
+   goToPage,
+   goToLastPage,
   goToFirstPage,
   updatePageSize 
 } = usePagination(sortedUsers, 25)
 
-// Локальные состояния
-const selectedUsers = ref<number[]>([])
-const showAllUsers = ref<boolean>(false)
+
+
+
+const selectionRaw = useUserSelection()
+
+const selection = reactive({
+  selectedUsers: selectionRaw.selectedUsers,
+  showAllUsers: selectionRaw.showAllUsers,
+
+  selectedCount: selectionRaw.selectedCount,
+  toggleSelectUser: selectionRaw.toggleSelectUser,
+  toggleSelectAll: selectionRaw.toggleSelectAll,
+  deleteSelectedUsers: selectionRaw.deleteSelectedUsers,
+  clearSelection: selectionRaw.clearSelection
+})
 const showAddUserModal = ref<boolean>(false)
 const selectedUserDetails = ref<User | null>(null)
 
-// Обработчики
+
 const handleExportCSV = () => {
-  console.log('Экспорт CSV')
+ exportManager.exportToCSV(users.value, selection.selectedUsers)
 }
 
 const handleDeleteSelected = () => {
-  if (selectedUsers.value.length > 0) {
-    console.log('Удалить выбранных:', selectedUsers.value)
-    selectedUsers.value = []
+  if (selection.selectedUsers.length > 0) {
+    if (confirm(`Вы уверены, что хотите удалить ${selection.selectedUsers.length} пользователей?`)) {
+      const userIdsToDelete = selection.deleteSelectedUsers()
+      console.log(userIdsToDelete)
+      
+    }
   }
 }
 
@@ -126,7 +183,18 @@ const handleViewUser = (user: User) => {
 
 const handleDeleteUser = (userId: number) => {
   deleteUser(userId)
+  if (selection.selectedUsers.includes(userId)) {
+    selection.toggleSelectUser(userId)
+  }
 }
+
+
+const handleAddUser = (userData: { name: string; email: string; role: UserRole; sendWelcomeEmail: boolean }) => {
+  addUser(userData)
+  showAddUserModal.value = false
+}
+
+
 
 const handleToggleUserStatus = (userId: number) => {
   toggleUserStatus(userId)
@@ -140,7 +208,6 @@ const retryLoad = () => {
   loadUsers()
 }
 
-// Загрузка данных
 loadUsers()
 </script>
 
@@ -151,7 +218,6 @@ loadUsers()
   min-height: 100vh;
 }
 
-/* Стили для состояний */
 .loading-overlay {
   background: white;
   padding: 60px 20px;
